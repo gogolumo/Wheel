@@ -7,12 +7,18 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 source "$repo_root/scripts/lib/app-process.sh"
 slot_lock="$repo_root/dist/.spike-001-slot.lock"
 slot_lock_pid="$slot_lock/pid"
+acquisition_lock="$repo_root/dist/.spike-001-slot-acquire.lock"
 slot_lock_acquired=0
+acquisition_lock_acquired=0
 
 cleanup() {
     local status=$?
     local release_failed=0
     trap - EXIT
+    if [[ "$acquisition_lock_acquired" -eq 1 ]] \
+        && ! rmdir "$acquisition_lock" 2>/dev/null; then
+        release_failed=1
+    fi
     if [[ "$slot_lock_acquired" -eq 1 ]]; then
         if [[ -f "$slot_lock_pid" && ! -L "$slot_lock_pid" \
             && "$(<"$slot_lock_pid")" == "$$" ]]; then
@@ -45,6 +51,10 @@ discard_summary() {
 }
 
 acquire_slot_lock() {
+    mkdir "$acquisition_lock" 2>/dev/null \
+        || fail "physical slot acquisition is already in progress"
+    acquisition_lock_acquired=1
+
     if ! mkdir "$slot_lock" 2>/dev/null; then
         local owner_pid
         [[ -d "$slot_lock" && ! -L "$slot_lock" \
@@ -64,6 +74,9 @@ acquire_slot_lock() {
     printf '%s\n' "$$" >"$slot_lock_pid" 2>/dev/null \
         || fail "physical slot lock owner could not be recorded"
     slot_lock_acquired=1
+    rmdir "$acquisition_lock" 2>/dev/null \
+        || fail "physical slot acquisition lock could not be released"
+    acquisition_lock_acquired=0
 }
 
 if [[ $# -lt 1 || $# -gt 3 ]]; then

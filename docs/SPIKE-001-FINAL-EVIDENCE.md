@@ -131,6 +131,8 @@ completion, failure, and the documented Control-C partial-export path.
 After an untrappable termination, the next invocation safely recovers a lock
 whose recorded owner process is no longer alive. It never removes an active or
 malformed lock automatically.
+An atomic acquisition guard serializes both normal acquisition and stale-lock
+recovery, closing the race between simultaneous recovery attempts.
 Built-in/external remains an operator-selected condition; the runner does
 not query or retain a device name, serial number, vendor, or product identifier.
 

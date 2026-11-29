@@ -11,13 +11,14 @@ signed_build_evidence="$test_root/spike-001-signed-build.json"
 capture_executable="$repo_root/dist/Wheel.app/Contents/MacOS/WheelInputSpike"
 app="$repo_root/dist/Wheel.app"
 slot_lock="$repo_root/dist/.spike-001-slot.lock"
+acquisition_lock="$repo_root/dist/.spike-001-slot-acquire.lock"
 signature_marker="$test_root/capture-complete"
 app_launch_marker="$test_root/wheel-started"
 [[ ! -e "$repo_root/dist/Wheel.app" ]] || {
     echo "SPIKE-001 physical slot tests FAILED: test requires no existing dist/Wheel.app" >&2
     exit 1
 }
-trap 'rm -rf "$test_root" "$repo_root/dist/Wheel.app" "$slot_lock"' EXIT
+trap 'rm -rf "$test_root" "$repo_root/dist/Wheel.app" "$slot_lock" "$acquisition_lock"' EXIT
 mkdir -p "$fake_bin" "$(dirname "$capture_executable")" \
     "$app/Contents/Resources/Wheel_WheelApp.bundle"
 printf '%s\n' '{}' >"$signed_build_evidence"
@@ -200,6 +201,17 @@ run wheel-evidence-check --require-run $slot $expected_evidence_trigger --expect
         || fail "canonical slot arguments changed"
     [[ ! -e "$slot_lock" ]] || fail "successful slot left the process lock"
 done
+
+mkdir "$acquisition_lock"
+acquisition_summary="$test_root/acquisition-in-progress.json"
+assert_failure "physical slot acquisition is already in progress" \
+    env PATH="$fake_bin:$PATH" WHEEL_SLOT_TEST_LOG="$invocation_log" \
+    bash "$script" caps-lock-built-in "$acquisition_summary" "$signed_build_evidence"
+[[ -d "$acquisition_lock" && ! -L "$acquisition_lock" ]] \
+    || fail "rejected acquisition removed another process guard"
+[[ ! -e "$acquisition_summary" ]] \
+    || fail "rejected acquisition created evidence"
+rmdir "$acquisition_lock"
 
 mkdir "$slot_lock"
 sleep 30 &
