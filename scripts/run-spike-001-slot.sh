@@ -29,10 +29,14 @@ cleanup() {
         if ! rmdir "$slot_lock" 2>/dev/null; then
             release_failed=1
         fi
-        if [[ "$release_failed" -ne 0 ]]; then
-            echo "SPIKE-001 physical slot FAILED: process lock could not be released" >&2
-            status=1
+    fi
+    if [[ "$release_failed" -ne 0 ]]; then
+        if [[ -n "${summary_json:-}" \
+            && ( -f "$summary_json" || -L "$summary_json" ) ]]; then
+            rm -f -- "$summary_json" 2>/dev/null || true
         fi
+        echo "SPIKE-001 physical slot FAILED: process lock could not be released" >&2
+        status=1
     fi
     exit "$status"
 }

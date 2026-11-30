@@ -163,6 +163,9 @@ fi
 if [[ "${WHEEL_SLOT_TEST_POSTFLIGHT_APP_RUNNING:-0}" == 1 ]]; then
     : >"$WHEEL_SLOT_TEST_APP_MARKER"
 fi
+if [[ "${WHEEL_SLOT_TEST_LOCK_RELEASE_FAILURE:-0}" == 1 ]]; then
+    : >"$WHEEL_SLOT_TEST_SLOT_LOCK/foreign"
+fi
 exit "${WHEEL_SLOT_TEST_CAPTURE_EXIT:-0}"
 EOF
 chmod +x "$capture_executable"
@@ -201,6 +204,19 @@ run wheel-evidence-check --require-run $slot $expected_evidence_trigger --expect
         || fail "canonical slot arguments changed"
     [[ ! -e "$slot_lock" ]] || fail "successful slot left the process lock"
 done
+
+release_failure_summary="$test_root/release-failure.json"
+assert_failure "process lock could not be released" \
+    env PATH="$fake_bin:$PATH" WHEEL_SLOT_TEST_LOG="$invocation_log" \
+    WHEEL_SLOT_TEST_LOCK_RELEASE_FAILURE=1 \
+    WHEEL_SLOT_TEST_SLOT_LOCK="$slot_lock" \
+    bash "$script" caps-lock-built-in "$release_failure_summary" "$signed_build_evidence"
+[[ ! -e "$release_failure_summary" && ! -L "$release_failure_summary" ]] \
+    || fail "failed lock release left apparently accepted evidence"
+[[ -f "$slot_lock/foreign" ]] \
+    || fail "lock release failure fixture was not preserved"
+rm "$slot_lock/foreign"
+rmdir "$slot_lock"
 
 mkdir "$acquisition_lock"
 acquisition_summary="$test_root/acquisition-in-progress.json"

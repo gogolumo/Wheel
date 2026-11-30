@@ -76,6 +76,9 @@ only when its recorded owner process no longer exists. Active and malformed
 locks fail closed instead of risking overlapping global monitors.
 Acquisition and stale-lock recovery share a separate atomic guard, preventing
 two simultaneous invocations from replacing the same abandoned lock.
+If lock ownership or final release cannot be verified, the runner exits with a
+failure and removes the capture JSON so it cannot be mistaken for accepted
+evidence.
 
 ## Fix the active Xcode toolchain
 
