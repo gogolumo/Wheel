@@ -65,6 +65,10 @@ WHEEL_CODESIGN_IDENTITY="APPLE IDENTITY" \
   bash scripts/prepare-spike-001-physical.sh
 ```
 
+Preparation deliberately replaces raw build and verification diagnostics with
+generic failures. Its shareable output never includes the signing identity or
+local artifact paths.
+
 The `git status --short` output must be empty. The preparation command must end
 with `SPIKE-001 physical preparation PASS` and create
 `../spike-001-signed-build.json`. Do not move that file into the checkout:

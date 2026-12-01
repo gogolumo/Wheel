@@ -28,6 +28,9 @@ making the checkout dirty and invalidating the signed-build precondition.
 The verifier prints only `PASS` or a generic failure. The signing boundary also
 replaces raw `codesign` failures with a generic build error, so a failed
 Keychain lookup cannot echo the supplied certificate identity or artifact path.
+The physical preparation wrapper suppresses raw build and verification output
+and emits only allowlisted handoff messages, preventing local paths or the
+Keychain identity from entering shared evidence logs.
 The verifier does not print the certificate identity, Team ID, account name, or
 application path. A passing
 result verifies signature integrity for both the background Wheel application
