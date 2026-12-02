@@ -103,6 +103,13 @@ cat >"$fake_bin/swift" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >>"$WHEEL_SLOT_TEST_LOG"
 if [[ "$*" == *"run wheel-evidence-check --signed-build-only "* \
+    && "${WHEEL_SLOT_TEST_PREFLIGHT_SOURCE_FAILURE:-0}" == 1 ]]; then
+    printf '%s\n' \
+        "private path: $PWD/private-account/Wheel" \
+        "identity: Apple Development: Private Person" >&2
+    exit 1
+fi
+if [[ "$*" == *"run wheel-evidence-check --signed-build-only "* \
     && "${WHEEL_SLOT_TEST_POSTFLIGHT_SOURCE_FAILURE:-0}" == 1 ]]; then
     signed_checks="$(grep -c 'run wheel-evidence-check --signed-build-only ' "$WHEEL_SLOT_TEST_LOG")"
     [[ "$signed_checks" -lt 2 ]] || exit 1
@@ -204,6 +211,16 @@ run wheel-evidence-check --require-run $slot $expected_evidence_trigger --expect
         || fail "canonical slot arguments changed"
     [[ ! -e "$slot_lock" ]] || fail "successful slot left the process lock"
 done
+
+preflight_summary="$test_root/preflight-private.json"
+: >"$invocation_log"
+assert_failure "signed-build evidence preflight failed" \
+    env PATH="$fake_bin:$PATH" WHEEL_SLOT_TEST_LOG="$invocation_log" \
+    WHEEL_SLOT_TEST_PREFLIGHT_SOURCE_FAILURE=1 \
+    bash "$script" right-option-built-in "$preflight_summary" \
+    "$signed_build_evidence"
+[[ ! -e "$preflight_summary" && ! -L "$preflight_summary" ]] \
+    || fail "failed signed-build preflight left evidence"
 
 release_failure_summary="$test_root/release-failure.json"
 assert_failure "process lock could not be released" \

@@ -74,6 +74,10 @@ Wheel closed for the entire physical run.
 Only one canonical slot may run at a time. An atomic process lock rejects a
 second invocation before it installs another capture monitor, and normal exit,
 failure, or Control-C releases the lock.
+Evidence-checker and Swift toolchain diagnostics are suppressed by the slot
+runner; failures use fixed messages so shareable terminal output cannot expose
+local checkout paths or signing identities. The capture harness still prints
+only its reviewed aggregate progress.
 If the runner is killed before cleanup, the next invocation recovers the lock
 only when its recorded owner process no longer exists. Active and malformed
 locks fail closed instead of risking overlapping global monitors.

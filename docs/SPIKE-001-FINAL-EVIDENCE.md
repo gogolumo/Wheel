@@ -132,6 +132,10 @@ replace the operator's responsibility to keep Wheel closed for the entire run.
 The runner also holds an atomic single-slot lock, so two canonical slot commands
 cannot install overlapping capture monitors. The lock is released on normal
 completion, failure, and the documented Control-C partial-export path.
+Evidence-checker and Swift toolchain diagnostics are suppressed by the runner;
+fixed failures keep shareable terminal output free of local checkout paths and
+signing identities. Capture progress remains limited to reviewed aggregate
+counters.
 After an untrappable termination, the next invocation safely recovers a lock
 whose recorded owner process is no longer alive. It never removes an active or
 malformed lock automatically.

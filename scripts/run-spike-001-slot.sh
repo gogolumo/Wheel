@@ -168,7 +168,9 @@ cd "$repo_root"
 bash "$repo_root/scripts/verify-spike-signed-build.sh" \
     "$repo_root/dist/Wheel.app" "$head_revision" >/dev/null 2>&1 \
     || fail "signed capture artifact verification failed"
-swift run wheel-evidence-check --signed-build-only "$signed_build_evidence"
+swift run wheel-evidence-check --signed-build-only "$signed_build_evidence" \
+    >/dev/null 2>&1 \
+    || fail "signed-build evidence preflight failed"
 capture_exit=0
 "$capture_executable" \
     --trigger "$trigger" \
@@ -205,7 +207,7 @@ if ! bash "$repo_root/scripts/verify-spike-signed-build.sh" \
     fail "signed capture artifact verification failed"
 fi
 if ! swift run wheel-evidence-check --signed-build-only \
-    "$signed_build_evidence"; then
+    "$signed_build_evidence" >/dev/null 2>&1; then
     discard_summary
     fail "signed-build evidence postflight failed"
 fi
@@ -214,7 +216,7 @@ if ! swift run wheel-evidence-check \
     --expected-trigger "$trigger" \
     --expected-sequence-target 100 \
     --expected-source-revision "$head_revision" \
-    "$summary_json"; then
+    "$summary_json" >/dev/null 2>&1; then
     discard_summary
     fail "capture evidence postflight failed"
 fi
