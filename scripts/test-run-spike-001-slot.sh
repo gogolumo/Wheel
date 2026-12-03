@@ -102,20 +102,27 @@ EOF
 cat >"$fake_bin/swift" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >>"$WHEEL_SLOT_TEST_LOG"
-if [[ "$*" == *"run wheel-evidence-check --signed-build-only "* \
-    && "${WHEEL_SLOT_TEST_PREFLIGHT_SOURCE_FAILURE:-0}" == 1 ]]; then
+emit_private_diagnostics() {
     printf '%s\n' \
         "private path: $PWD/private-account/Wheel" \
         "identity: Apple Development: Private Person" >&2
+}
+if [[ "$*" == *"run wheel-evidence-check --signed-build-only "* \
+    && "${WHEEL_SLOT_TEST_PREFLIGHT_SOURCE_FAILURE:-0}" == 1 ]]; then
+    emit_private_diagnostics
     exit 1
 fi
 if [[ "$*" == *"run wheel-evidence-check --signed-build-only "* \
     && "${WHEEL_SLOT_TEST_POSTFLIGHT_SOURCE_FAILURE:-0}" == 1 ]]; then
     signed_checks="$(grep -c 'run wheel-evidence-check --signed-build-only ' "$WHEEL_SLOT_TEST_LOG")"
-    [[ "$signed_checks" -lt 2 ]] || exit 1
+    if [[ "$signed_checks" -ge 2 ]]; then
+        emit_private_diagnostics
+        exit 1
+    fi
 fi
 if [[ "$*" == *"run wheel-evidence-check --require-run "* \
     && "${WHEEL_SLOT_TEST_EVIDENCE_FAILURE:-0}" == 1 ]]; then
+    emit_private_diagnostics
     exit 1
 fi
 if [[ "$*" == *"run wheel-evidence-check --require-run "* \
@@ -186,7 +193,9 @@ assert_failure() {
     fi
     [[ "$output" == "SPIKE-001 physical slot FAILED: $expected" ]] \
         || fail "slot runner emitted an unexpected diagnostic"
-    [[ "$output" != *"$test_root"* && "$output" != *"private-account-filename"* ]] \
+    [[ "$output" != *"$test_root"* \
+        && "$output" != *"private-account"* \
+        && "$output" != *"Private Person"* ]] \
         || fail "slot runner exposed private filesystem data"
 }
 
@@ -346,15 +355,11 @@ set -e
 
 changed_source_summary="$test_root/changed-source.json"
 : >"$invocation_log"
-set +e
-PATH="$fake_bin:$PATH" WHEEL_SLOT_TEST_LOG="$invocation_log" \
+assert_failure "signed-build evidence postflight failed" \
+    env PATH="$fake_bin:$PATH" WHEEL_SLOT_TEST_LOG="$invocation_log" \
     WHEEL_SLOT_TEST_POSTFLIGHT_SOURCE_FAILURE=1 \
-    bash "$script" caps-lock-built-in "$changed_source_summary" "$signed_build_evidence" \
-    >/dev/null 2>&1
-changed_source_exit=$?
-set -e
-[[ "$changed_source_exit" -ne 0 ]] \
-    || fail "changed source during capture unexpectedly passed"
+    bash "$script" caps-lock-built-in "$changed_source_summary" \
+    "$signed_build_evidence"
 [[ ! -e "$changed_source_summary" && ! -L "$changed_source_summary" ]] \
     || fail "changed source left rejected evidence"
 [[ "$(grep -c 'run wheel-evidence-check --signed-build-only ' "$invocation_log")" -eq 2 ]] \
@@ -364,15 +369,11 @@ set -e
 
 rejected_summary="$test_root/rejected-evidence.json"
 : >"$invocation_log"
-set +e
-PATH="$fake_bin:$PATH" WHEEL_SLOT_TEST_LOG="$invocation_log" \
+assert_failure "capture evidence postflight failed" \
+    env PATH="$fake_bin:$PATH" WHEEL_SLOT_TEST_LOG="$invocation_log" \
     WHEEL_SLOT_TEST_EVIDENCE_FAILURE=1 \
-    bash "$script" right-option-built-in "$rejected_summary" "$signed_build_evidence" \
-    >/dev/null 2>&1
-rejected_exit=$?
-set -e
-[[ "$rejected_exit" -ne 0 ]] \
-    || fail "invalid captured evidence unexpectedly passed postflight"
+    bash "$script" right-option-built-in "$rejected_summary" \
+    "$signed_build_evidence"
 [[ ! -e "$rejected_summary" && ! -L "$rejected_summary" ]] \
     || fail "invalid captured evidence remained on disk"
 
