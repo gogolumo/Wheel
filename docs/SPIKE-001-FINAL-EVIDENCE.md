@@ -134,8 +134,10 @@ cannot install overlapping capture monitors. The lock is released on normal
 completion, failure, and the documented Control-C partial-export path.
 Evidence-checker and Swift toolchain diagnostics are suppressed by the runner;
 fixed failures keep shareable terminal output free of local checkout paths and
-signing identities. Capture progress remains limited to reviewed aggregate
-counters.
+signing identities. The runner also enables the capture harness's
+`--shareable-output` mode, which omits absolute JSON paths, pointer coordinates,
+displacements, and underlying system error descriptions while retaining
+reviewed aggregate progress.
 After an untrappable termination, the next invocation safely recovers a lock
 whose recorded owner process is no longer alive. It never removes an active or
 malformed lock automatically.

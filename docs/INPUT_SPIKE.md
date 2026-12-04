@@ -77,7 +77,9 @@ failure, or Control-C releases the lock.
 Evidence-checker and Swift toolchain diagnostics are suppressed by the slot
 runner; failures use fixed messages so shareable terminal output cannot expose
 local checkout paths or signing identities. The capture harness still prints
-only its reviewed aggregate progress.
+only its reviewed aggregate progress: canonical slots enable `--shareable-output`
+to omit absolute JSON paths, pointer coordinates, displacements, and underlying
+system error descriptions.
 If the runner is killed before cleanup, the next invocation recovers the lock
 only when its recorded owner process no longer exists. Active and malformed
 locks fail closed instead of risking overlapping global monitors.

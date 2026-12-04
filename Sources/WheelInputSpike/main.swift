@@ -11,6 +11,7 @@ private struct Arguments {
     var sequenceTarget = 100
     var runLabel = "unlabelled"
     var verboseEvents = false
+    var shareableOutput = false
     var mouseButtonNumber: Int64 = 3
     var summaryJSONPath: String?
     var sourceRevision: String?
@@ -71,6 +72,8 @@ private struct Arguments {
                 runLabel = String(rawArguments[index])
             case "--verbose-events":
                 verboseEvents = true
+            case "--shareable-output":
+                shareableOutput = true
             case "--mouse-button":
                 index = rawArguments.index(after: index)
                 guard
@@ -135,6 +138,7 @@ private struct Arguments {
               --sequences COUNT                 Stop after observed sequences (default: 100)
               --label TEXT                      Privacy-safe label for this test run
               --verbose-events                  Print every pointer-movement event
+              --shareable-output                Redact coordinates, paths, and system errors
               --summary-json PATH               Write privacy-safe aggregate evidence as JSON
               --source-revision SHA             Bind evidence to an exact 40-character Git revision
               --help                            Show this help
@@ -281,7 +285,7 @@ private func writeSummaryJSON(
     )
     let url = URL(fileURLWithPath: path)
     try summary.encodedJSON().write(to: url, options: .atomic)
-    print("Evidence JSON: \(url.path)")
+    print(arguments.shareableOutput ? "Evidence JSON written." : "Evidence JSON: \(url.path)")
 }
 
 private func finishRun(
@@ -298,7 +302,10 @@ private func finishRun(
             completionReason: completionReason
         )
     } catch {
-        fputs("Unable to write evidence JSON: \(error)\n", stderr)
+        let message = arguments.shareableOutput
+            ? "Unable to write evidence JSON.\n"
+            : "Unable to write evidence JSON: \(error)\n"
+        fputs(message, stderr)
         exit(4)
     }
     exit(exitCode)
@@ -323,20 +330,30 @@ monitor.onEvent = { event in
             )
         }
     case let .triggerBegan(origin):
-        log(String(format: "BEGIN x=%.1f y=%.1f", origin.x, origin.y))
+        if arguments.shareableOutput {
+            log("BEGIN")
+        } else {
+            log(String(format: "BEGIN x=%.1f y=%.1f", origin.x, origin.y))
+        }
     case let .pointerMoved(displacement):
         statistics.recordPointerMovement()
-        if arguments.verboseEvents {
+        if arguments.verboseEvents && !arguments.shareableOutput {
             log("MOVE  \(format(displacement))")
         }
     case let .triggerEnded(direction, displacement, duration):
         statistics.recordCompletedSequence(direction: direction)
-        let endDescription = String(
-            format: "END   %@ %@ duration=%.3fs",
-            direction.rawValue.uppercased(),
-            format(displacement),
-            duration
-        )
+        let endDescription = arguments.shareableOutput
+            ? String(
+                format: "END   %@ duration=%.3fs",
+                direction.rawValue.uppercased(),
+                duration
+            )
+            : String(
+                format: "END   %@ %@ duration=%.3fs",
+                direction.rawValue.uppercased(),
+                format(displacement),
+                duration
+            )
         log(
             endDescription
                 + " sequence=\(statistics.completedSequenceCount)/\(arguments.sequenceTarget)"
@@ -377,6 +394,9 @@ do {
     log("Ready. Hold the trigger, move left or right, then release. Press Control-C to stop.\n")
     RunLoop.main.run()
 } catch {
-    fputs("Unable to start monitor: \(error)\n", stderr)
+    let message = arguments.shareableOutput
+        ? "Unable to start monitor.\n"
+        : "Unable to start monitor: \(error)\n"
+    fputs(message, stderr)
     exit(3)
 }

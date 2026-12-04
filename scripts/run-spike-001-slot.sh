@@ -176,6 +176,7 @@ capture_exit=0
     --trigger "$trigger" \
     --sequences 100 \
     --label "$slot" \
+    --shareable-output \
     --source-revision "$head_revision" \
     --summary-json "$summary_json" \
     || capture_exit=$?
