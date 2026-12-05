@@ -285,7 +285,12 @@ private func writeSummaryJSON(
     )
     let url = URL(fileURLWithPath: path)
     try summary.encodedJSON().write(to: url, options: .atomic)
-    print(arguments.shareableOutput ? "Evidence JSON written." : "Evidence JSON: \(url.path)")
+    print(
+        InputSpikeConsoleOutput.evidenceJSON(
+            path: url.path,
+            shareableOutput: arguments.shareableOutput
+        )
+    )
 }
 
 private func finishRun(
@@ -302,9 +307,10 @@ private func finishRun(
             completionReason: completionReason
         )
     } catch {
-        let message = arguments.shareableOutput
-            ? "Unable to write evidence JSON.\n"
-            : "Unable to write evidence JSON: \(error)\n"
+        let message = InputSpikeConsoleOutput.jsonWriteFailure(
+            errorDescription: String(describing: error),
+            shareableOutput: arguments.shareableOutput
+        )
         fputs(message, stderr)
         exit(4)
     }
@@ -330,11 +336,13 @@ monitor.onEvent = { event in
             )
         }
     case let .triggerBegan(origin):
-        if arguments.shareableOutput {
-            log("BEGIN")
-        } else {
-            log(String(format: "BEGIN x=%.1f y=%.1f", origin.x, origin.y))
-        }
+        log(
+            InputSpikeConsoleOutput.triggerBegan(
+                x: origin.x,
+                y: origin.y,
+                shareableOutput: arguments.shareableOutput
+            )
+        )
     case let .pointerMoved(displacement):
         statistics.recordPointerMovement()
         if arguments.verboseEvents && !arguments.shareableOutput {
@@ -342,18 +350,13 @@ monitor.onEvent = { event in
         }
     case let .triggerEnded(direction, displacement, duration):
         statistics.recordCompletedSequence(direction: direction)
-        let endDescription = arguments.shareableOutput
-            ? String(
-                format: "END   %@ duration=%.3fs",
-                direction.rawValue.uppercased(),
-                duration
-            )
-            : String(
-                format: "END   %@ %@ duration=%.3fs",
-                direction.rawValue.uppercased(),
-                format(displacement),
-                duration
-            )
+        let endDescription = InputSpikeConsoleOutput.triggerEnded(
+            direction: direction.rawValue.uppercased(),
+            horizontal: displacement.horizontal,
+            vertical: displacement.vertical,
+            duration: duration,
+            shareableOutput: arguments.shareableOutput
+        )
         log(
             endDescription
                 + " sequence=\(statistics.completedSequenceCount)/\(arguments.sequenceTarget)"
@@ -394,9 +397,10 @@ do {
     log("Ready. Hold the trigger, move left or right, then release. Press Control-C to stop.\n")
     RunLoop.main.run()
 } catch {
-    let message = arguments.shareableOutput
-        ? "Unable to start monitor.\n"
-        : "Unable to start monitor: \(error)\n"
+    let message = InputSpikeConsoleOutput.monitorStartFailure(
+        errorDescription: String(describing: error),
+        shareableOutput: arguments.shareableOutput
+    )
     fputs(message, stderr)
     exit(3)
 }
