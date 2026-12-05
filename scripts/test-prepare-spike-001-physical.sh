@@ -40,6 +40,11 @@ cat >"$success_repo/scripts/build-app.sh" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 printf '%s\n' "build" >>"$WHEEL_PREP_TEST_LOG"
+if [[ "${WHEEL_PREP_TEST_BUILD_FAILURE:-0}" == 1 ]]; then
+    printf '%s\n' "private path: $PWD/private-account" \
+        "identity: ${WHEEL_CODESIGN_IDENTITY:-}" >&2
+    exit 1
+fi
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 mkdir -p "$repo_root/dist/Wheel.app"
 EOF
@@ -49,6 +54,10 @@ cat >"$success_repo/scripts/verify-spike-signed-build.sh" <<'EOF'
 set -euo pipefail
 [[ $# -eq 3 && "$2" == "--summary-json" ]]
 printf '%s\n' "verify" >>"$WHEEL_PREP_TEST_LOG"
+if [[ "${WHEEL_PREP_TEST_VERIFY_FAILURE:-0}" == 1 ]]; then
+    printf '%s\n' "private path: $PWD/private-account" >&2
+    exit 1
+fi
 printf '%s\n' '{}' >"$3"
 EOF
 chmod +x "$success_repo/scripts/"*.sh
@@ -114,5 +123,21 @@ assert_failure \
 assert_failure \
     "expected an optional summary destination" \
     bash "$script" one two
+
+rm -f "$success_summary"
+assert_failure \
+    "signed application build failed" \
+    env WHEEL_CODESIGN_IDENTITY="private identity" \
+    WHEEL_PREP_TEST_LOG="$success_log" \
+    WHEEL_PREP_TEST_BUILD_FAILURE=1 \
+    bash "$success_repo/scripts/prepare-spike-001-physical.sh"
+
+rm -f "$success_summary"
+assert_failure \
+    "signed application verification failed" \
+    env WHEEL_CODESIGN_IDENTITY="private identity" \
+    WHEEL_PREP_TEST_LOG="$success_log" \
+    WHEEL_PREP_TEST_VERIFY_FAILURE=1 \
+    bash "$success_repo/scripts/prepare-spike-001-physical.sh"
 
 echo "SPIKE-001 physical preparation tests PASS"
