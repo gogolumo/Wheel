@@ -9,6 +9,9 @@ fake_bin="$test_root/bin"
 evidence_dir="$test_root/evidence"
 invocation_log="$test_root/checker.log"
 mkdir -p "$fake_bin" "$evidence_dir"
+# macOS exposes some temporary directories through a /private symlink. Match
+# the finalizer's physical canonicalization before comparing exact paths.
+evidence_dir="$(cd "$evidence_dir" && pwd -P)"
 
 fail() {
     echo "SPIKE-001 finalizer tests FAILED: $1" >&2
