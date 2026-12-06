@@ -17,6 +17,7 @@ required_text=(
     "scripts/run-spike-001-slot.sh caps-lock-external"
     "scripts/run-spike-001-slot.sh right-option-built-in"
     "scripts/run-spike-001-slot.sh right-option-external"
+    "scripts/finalize-spike-001-evidence.sh .. 120 go"
     "--profile spike-001-final"
     "--signed-build-evidence ../spike-001-signed-build.json"
     "--recording-duration-seconds 120"

@@ -218,6 +218,15 @@ keyboard candidates. This prevents several files for one trigger from being
 mistaken for the complete comparison:
 
 ```bash
+bash scripts/finalize-spike-001-evidence.sh .. 120 go
+```
+
+Use the actual reviewed decision (`go`, `adjust`, or `stop`). The finalizer
+requires exact canonical filenames, constructs the full attestation matrix,
+and preserves the evidence checker's decision status. The expanded equivalent
+is shown below for auditability.
+
+```bash
 run_labels=(caps-lock-built-in caps-lock-external right-option-built-in right-option-external)
 scenarios=(finder chrome vscode full-screen sleep-wake timeout-recovery)
 reviews=(event-order intended-vs-observed stuck-state side-effects)
