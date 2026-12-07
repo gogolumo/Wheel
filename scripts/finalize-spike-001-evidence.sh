@@ -8,12 +8,20 @@ fail() {
     exit 1
 }
 
-[[ $# -eq 3 ]] \
-    || fail "expected evidence directory, recording seconds, and decision"
+[[ $# -eq 7 ]] \
+    || fail "physical attestation confirmations are required"
 
 evidence_dir="$1"
 recording_seconds="$2"
 decision="$3"
+[[ "$4" == "--confirm-100-attempts-per-run" ]] \
+    || fail "100-attempt confirmation is required"
+[[ "$5" == "--confirm-all-scenarios" ]] \
+    || fail "scenario confirmation is required"
+[[ "$6" == "--confirm-all-reviews" ]] \
+    || fail "manual review confirmation is required"
+[[ "$7" == "--confirm-clean-account" ]] \
+    || fail "clean-account confirmation is required"
 
 [[ -d "$evidence_dir" ]] || fail "evidence directory is unavailable"
 evidence_dir="$(cd "$evidence_dir" && pwd -P)" \

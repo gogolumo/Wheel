@@ -218,13 +218,19 @@ keyboard candidates. This prevents several files for one trigger from being
 mistaken for the complete comparison:
 
 ```bash
-bash scripts/finalize-spike-001-evidence.sh .. 120 go
+bash scripts/finalize-spike-001-evidence.sh .. 120 go \
+  --confirm-100-attempts-per-run \
+  --confirm-all-scenarios \
+  --confirm-all-reviews \
+  --confirm-clean-account
 ```
 
 Use the actual reviewed decision (`go`, `adjust`, or `stop`). The finalizer
 requires exact canonical filenames, constructs the full attestation matrix,
-and preserves the evidence checker's decision status. The expanded equivalent
-is shown below for auditability.
+and preserves the evidence checker's decision status. Each confirmation flag
+is a deliberate operator attestation; the finalizer fails before invoking the
+checker if any one is missing. The expanded equivalent is shown below for
+auditability.
 
 ```bash
 run_labels=(caps-lock-built-in caps-lock-external right-option-built-in right-option-external)

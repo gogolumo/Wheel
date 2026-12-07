@@ -42,10 +42,17 @@ exit "${WHEEL_FINALIZER_TEST_EXIT:-0}"
 EOF
 chmod +x "$fake_bin/swift" "$fake_bin/wheel-evidence-check"
 
+confirmations=(
+    --confirm-100-attempts-per-run
+    --confirm-all-scenarios
+    --confirm-all-reviews
+    --confirm-clean-account
+)
+
 PATH="$fake_bin:$PATH" \
     WHEEL_FINALIZER_TEST_BIN="$fake_bin" \
     WHEEL_FINALIZER_TEST_LOG="$invocation_log" \
-    bash "$script" "$evidence_dir" 120 go
+    bash "$script" "$evidence_dir" 120 go "${confirmations[@]}"
 
 [[ "$(grep -c -- '^--attempt-count$' "$invocation_log")" -eq 4 ]] \
     || fail "canonical attempt attestations changed"
@@ -74,16 +81,33 @@ PATH="$fake_bin:$PATH" \
     WHEEL_FINALIZER_TEST_BIN="$fake_bin" \
     WHEEL_FINALIZER_TEST_LOG="$invocation_log" \
     WHEEL_FINALIZER_TEST_EXIT=2 \
-    bash "$script" "$evidence_dir" 120 adjust >/dev/null 2>&1
+    bash "$script" "$evidence_dir" 120 adjust "${confirmations[@]}" \
+    >/dev/null 2>&1
 checker_exit=$?
 set -e
 [[ "$checker_exit" -eq 2 ]] || fail "checker decision status was not preserved"
 
-if PATH="$fake_bin:$PATH" bash "$script" "$evidence_dir" 120 maybe >/dev/null 2>&1; then
+if PATH="$fake_bin:$PATH" bash "$script" "$evidence_dir" 120 maybe \
+    "${confirmations[@]}" >/dev/null 2>&1; then
     fail "unsupported decision was accepted"
 fi
+
+: >"$invocation_log"
+if PATH="$fake_bin:$PATH" \
+    WHEEL_FINALIZER_TEST_BIN="$fake_bin" \
+    WHEEL_FINALIZER_TEST_LOG="$invocation_log" \
+    bash "$script" "$evidence_dir" 120 go \
+    --confirm-100-attempts-per-run \
+    --confirm-all-scenarios \
+    --confirm-all-reviews >/dev/null 2>&1; then
+    fail "missing clean-account confirmation was accepted"
+fi
+[[ ! -s "$invocation_log" ]] \
+    || fail "checker ran without all physical confirmations"
+
 rm "$evidence_dir/right-option-external.json"
-if PATH="$fake_bin:$PATH" bash "$script" "$evidence_dir" 120 go >/dev/null 2>&1; then
+if PATH="$fake_bin:$PATH" bash "$script" "$evidence_dir" 120 go \
+    "${confirmations[@]}" >/dev/null 2>&1; then
     fail "incomplete evidence matrix was accepted"
 fi
 

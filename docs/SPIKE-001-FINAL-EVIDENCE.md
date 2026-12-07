@@ -161,13 +161,19 @@ canonical finalizer. Supply the actual reviewed decision; never use `go` before
 the recording and written observations justify it:
 
 ```bash
-bash scripts/finalize-spike-001-evidence.sh .. 120 go
+bash scripts/finalize-spike-001-evidence.sh .. 120 go \
+  --confirm-100-attempts-per-run \
+  --confirm-all-scenarios \
+  --confirm-all-reviews \
+  --confirm-clean-account
 ```
 
 The script requires the exact four run filenames plus signed-build evidence,
 constructs the complete scenario/review matrix without globs, suppresses local
 compiler paths, and preserves the checker's GO/ADJUST/STOP exit status. The
-expanded command below documents the equivalent checker invocation.
+four confirmation flags are explicit operator attestations; omit any one and
+the checker will not run. The expanded command below documents the equivalent
+checker invocation.
 
 ```bash
 run_labels=(caps-lock-built-in caps-lock-external right-option-built-in right-option-external)
