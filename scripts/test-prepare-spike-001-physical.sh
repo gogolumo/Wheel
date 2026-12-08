@@ -17,6 +17,11 @@ required_handoff=(
     'bash scripts/run-spike-001-slot.sh caps-lock-external'
     'bash scripts/run-spike-001-slot.sh right-option-built-in'
     'bash scripts/run-spike-001-slot.sh right-option-external'
+    'bash scripts/finalize-spike-001-evidence.sh .. 120 go'
+    '--confirm-100-attempts-per-run'
+    '--confirm-all-scenarios'
+    '--confirm-all-reviews'
+    '--confirm-clean-account'
 )
 for text in "${required_handoff[@]}"; do
     grep -Fq -- "$text" "$script" \
@@ -77,7 +82,13 @@ Next: run the four canonical physical slots:
   bash scripts/run-spike-001-slot.sh caps-lock-built-in
   bash scripts/run-spike-001-slot.sh caps-lock-external
   bash scripts/run-spike-001-slot.sh right-option-built-in
-  bash scripts/run-spike-001-slot.sh right-option-external'
+  bash scripts/run-spike-001-slot.sh right-option-external
+After completing and reviewing every slot, finalize with the actual decision:
+  bash scripts/finalize-spike-001-evidence.sh .. 120 go \
+    --confirm-100-attempts-per-run \
+    --confirm-all-scenarios \
+    --confirm-all-reviews \
+    --confirm-clean-account'
 success_output="$(
     cd /
     WHEEL_CODESIGN_IDENTITY="private identity" \
@@ -105,24 +116,21 @@ assert_failure() {
 }
 
 assert_failure \
-    "summary destination must be outside the source checkout" \
+    "custom evidence destinations are unsupported" \
     env WHEEL_CODESIGN_IDENTITY="private identity" \
     bash "$script" "$repo_root/private-evidence.json"
 
+rm -f "$success_summary"
 assert_failure \
     "WHEEL_CODESIGN_IDENTITY is required" \
     env -u WHEEL_CODESIGN_IDENTITY \
-    bash "$script" "$test_root/evidence.json"
+    bash "$success_repo/scripts/prepare-spike-001-physical.sh"
 
-touch "$test_root/existing.json"
+touch "$success_summary"
 assert_failure \
     "summary destination must not already exist" \
     env WHEEL_CODESIGN_IDENTITY="private identity" \
-    bash "$script" "$test_root/existing.json"
-
-assert_failure \
-    "expected an optional summary destination" \
-    bash "$script" one two
+    bash "$success_repo/scripts/prepare-spike-001-physical.sh"
 
 rm -f "$success_summary"
 assert_failure \

@@ -73,6 +73,9 @@ The `git status --short` output must be empty. The preparation command must end
 with `SPIKE-001 physical preparation PASS` and create
 `../spike-001-signed-build.json`. Do not move that file into the checkout:
 doing so would make the source tree dirty and invalidate the attestation.
+The preparation command deliberately has no custom destination option: the
+slot and finalizer handoff relies on this one canonical parent-directory layout
+without printing private filesystem paths.
 The successful preparation output must direct the operator to the same four
 canonical slot commands shown below; the standalone diagnostics GUI does not
 produce the evidence files required by this gate.

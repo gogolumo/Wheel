@@ -11,11 +11,9 @@ fail() {
     exit 1
 }
 
-if [[ $# -gt 1 ]]; then
-    fail "expected an optional summary destination"
-fi
+[[ $# -eq 0 ]] || fail "custom evidence destinations are unsupported"
 
-summary_json="${1:-$repo_root/../spike-001-signed-build.json}"
+summary_json="$repo_root/../spike-001-signed-build.json"
 summary_dir="$(dirname "$summary_json")"
 summary_name="$(basename "$summary_json")"
 [[ -n "$summary_name" && "$summary_name" != "." && "$summary_name" != ".." ]] \
@@ -65,3 +63,9 @@ echo "  bash scripts/run-spike-001-slot.sh caps-lock-built-in"
 echo "  bash scripts/run-spike-001-slot.sh caps-lock-external"
 echo "  bash scripts/run-spike-001-slot.sh right-option-built-in"
 echo "  bash scripts/run-spike-001-slot.sh right-option-external"
+echo "After completing and reviewing every slot, finalize with the actual decision:"
+echo "  bash scripts/finalize-spike-001-evidence.sh .. 120 go \\"
+echo "    --confirm-100-attempts-per-run \\"
+echo "    --confirm-all-scenarios \\"
+echo "    --confirm-all-reviews \\"
+echo "    --confirm-clean-account"
