@@ -17,7 +17,9 @@ required_handoff=(
     'bash scripts/run-spike-001-slot.sh caps-lock-external'
     'bash scripts/run-spike-001-slot.sh right-option-built-in'
     'bash scripts/run-spike-001-slot.sh right-option-external'
-    'bash scripts/finalize-spike-001-evidence.sh .. 120 go'
+    'Replace DECISION_AFTER_REVIEW with exactly go, adjust, or stop.'
+    'The placeholder is deliberately rejected until you make that choice.'
+    'bash scripts/finalize-spike-001-evidence.sh .. 120 DECISION_AFTER_REVIEW'
     '--confirm-100-attempts-per-run'
     '--confirm-all-scenarios'
     '--confirm-all-reviews'
@@ -84,7 +86,9 @@ Next: run the four canonical physical slots:
   bash scripts/run-spike-001-slot.sh right-option-built-in
   bash scripts/run-spike-001-slot.sh right-option-external
 After completing and reviewing every slot, finalize with the actual decision:
-  bash scripts/finalize-spike-001-evidence.sh .. 120 go \
+  Replace DECISION_AFTER_REVIEW with exactly go, adjust, or stop.
+  The placeholder is deliberately rejected until you make that choice.
+  bash scripts/finalize-spike-001-evidence.sh .. 120 DECISION_AFTER_REVIEW \
     --confirm-100-attempts-per-run \
     --confirm-all-scenarios \
     --confirm-all-reviews \
@@ -97,6 +101,8 @@ success_output="$(
 )" || fail "valid published preparation failed"
 [[ "$success_output" == "$expected_success_output" ]] \
     || fail "successful preparation emitted an unexpected handoff"
+[[ "$success_output" != *"finalize-spike-001-evidence.sh .. 120 go"* ]] \
+    || fail "successful preparation preselected a GO decision"
 [[ -f "$success_summary" && "$(<"$success_log")" == $'build\nverify' ]] \
     || fail "successful preparation skipped or reordered a required step"
 [[ "$success_output" != *"$test_root"* && "$success_output" != *"private identity"* ]] \

@@ -17,7 +17,7 @@ required_text=(
     "scripts/run-spike-001-slot.sh caps-lock-external"
     "scripts/run-spike-001-slot.sh right-option-built-in"
     "scripts/run-spike-001-slot.sh right-option-external"
-    "scripts/finalize-spike-001-evidence.sh .. 120 go"
+    "scripts/finalize-spike-001-evidence.sh .. 120 DECISION_AFTER_REVIEW"
     "--confirm-100-attempts-per-run"
     "--confirm-all-scenarios"
     "--confirm-all-reviews"
@@ -39,6 +39,10 @@ for text in "${required_text[@]}"; do
     grep -Fq -- "$text" "$runbook" \
         || fail "canonical physical handoff is incomplete"
 done
+
+if grep -Fq -- "scripts/finalize-spike-001-evidence.sh .. 120 go" "$runbook"; then
+    fail "runbook preselected a GO decision"
+fi
 
 for stale_text in "spike/GH-1-global-input-capture" "/tmp/wheel-spike-001-final.json"; do
     if grep -Fq -- "$stale_text" "$runbook"; then

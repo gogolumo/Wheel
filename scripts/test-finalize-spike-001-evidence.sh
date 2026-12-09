@@ -91,6 +91,10 @@ if PATH="$fake_bin:$PATH" bash "$script" "$evidence_dir" 120 maybe \
     "${confirmations[@]}" >/dev/null 2>&1; then
     fail "unsupported decision was accepted"
 fi
+if PATH="$fake_bin:$PATH" bash "$script" "$evidence_dir" 120 \
+    DECISION_AFTER_REVIEW "${confirmations[@]}" >/dev/null 2>&1; then
+    fail "unreplaced decision placeholder was accepted"
+fi
 
 : >"$invocation_log"
 if PATH="$fake_bin:$PATH" \

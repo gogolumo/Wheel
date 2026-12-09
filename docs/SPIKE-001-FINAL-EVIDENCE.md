@@ -154,8 +154,9 @@ not query or retain a device name, serial number, vendor, or product identifier.
 For every slot, exercise Finder, Chrome, VS Code, full-screen, sleep/wake, and
 timeout recovery; review event order, intended versus observed direction,
 stuck state, and native side effects. Record at least 120 seconds of the run.
-Only after reviewing those observations may the operator replace `go` below
-with the actual decision. The canonical gate passes only for a reviewed `go`;
+Only after reviewing those observations may the operator replace
+`DECISION_AFTER_REVIEW` below with the actual decision. The canonical gate
+passes only for a reviewed `go`;
 `adjust` and `stop` remain valid recorded decisions but deliberately fail the
 GO gate.
 
@@ -164,7 +165,7 @@ canonical finalizer. Supply the actual reviewed decision; never use `go` before
 the recording and written observations justify it:
 
 ```bash
-bash scripts/finalize-spike-001-evidence.sh .. 120 go \
+bash scripts/finalize-spike-001-evidence.sh .. 120 DECISION_AFTER_REVIEW \
   --confirm-100-attempts-per-run \
   --confirm-all-scenarios \
   --confirm-all-reviews \

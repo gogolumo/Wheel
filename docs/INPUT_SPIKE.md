@@ -74,6 +74,8 @@ Wheel closed for the entire physical run.
 Physical preparation uses the parent directory as the only supported evidence
 layout, keeping every slot and the finalizer aligned without printing a private
 absolute path in the handoff.
+Its printed finalizer command contains an invalid decision placeholder so an
+operator must explicitly choose `go`, `adjust`, or `stop` after review.
 Only one canonical slot may run at a time. An atomic process lock rejects a
 second invocation before it installs another capture monitor, and normal exit,
 failure, or Control-C releases the lock.
