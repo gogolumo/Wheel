@@ -17,14 +17,15 @@ required_text=(
     "scripts/run-spike-001-slot.sh caps-lock-external"
     "scripts/run-spike-001-slot.sh right-option-built-in"
     "scripts/run-spike-001-slot.sh right-option-external"
-    "scripts/finalize-spike-001-evidence.sh .. 120 DECISION_AFTER_REVIEW"
+    "scripts/finalize-spike-001-evidence.sh .. RECORDING_SECONDS_AFTER_REVIEW DECISION_AFTER_REVIEW"
     "--confirm-100-attempts-per-run"
     "--confirm-all-scenarios"
     "--confirm-all-reviews"
     "--confirm-clean-account"
     "--profile spike-001-final"
     "--signed-build-evidence ../spike-001-signed-build.json"
-    "--recording-duration-seconds 120"
+    "--recording-duration-seconds RECORDING_SECONDS_AFTER_REVIEW"
+    "--record-decision DECISION_AFTER_REVIEW"
     "--attempt-count caps-lock-built-in 100"
     "--attempt-count caps-lock-external 100"
     "--attempt-count right-option-built-in 100"
@@ -42,6 +43,9 @@ done
 
 if grep -Fq -- "scripts/finalize-spike-001-evidence.sh .. 120 go" "$runbook"; then
     fail "runbook preselected a GO decision"
+fi
+if grep -Fq -- "scripts/finalize-spike-001-evidence.sh .. 120 DECISION_AFTER_REVIEW" "$runbook"; then
+    fail "runbook preselected a recording duration"
 fi
 
 for stale_text in "spike/GH-1-global-input-capture" "/tmp/wheel-spike-001-final.json"; do
