@@ -45,6 +45,15 @@ signed_build_evidence="$evidence_dir/spike-001-signed-build.json"
 [[ -s "$signed_build_evidence" && ! -L "$signed_build_evidence" ]] \
     || fail "signed-build evidence is missing or invalid"
 
+command -v shasum >/dev/null 2>&1 \
+    || fail "evidence integrity check is unavailable"
+evidence_digest() {
+    shasum -a 256 -- "$signed_build_evidence" "${evidence_files[@]}" \
+        2>/dev/null
+}
+initial_evidence_digest="$(evidence_digest)" \
+    || fail "evidence integrity snapshot failed"
+
 # Suppress compiler diagnostics because this command's output is commonly
 # attached to review evidence and local checkout paths are not shareable.
 cd "$repo_root"
@@ -70,7 +79,8 @@ for run_label in "${run_labels[@]}"; do
     done
 done
 
-exec "$checker" \
+set +e
+"$checker" \
     --profile spike-001-final \
     "${attempt_args[@]}" \
     "${scenario_args[@]}" \
@@ -80,3 +90,11 @@ exec "$checker" \
     --recording-duration-seconds "$recording_seconds" \
     --record-decision "$decision" \
     "${evidence_files[@]}"
+checker_status=$?
+set -e
+
+final_evidence_digest="$(evidence_digest)" \
+    || fail "evidence integrity recheck failed"
+[[ "$initial_evidence_digest" == "$final_evidence_digest" ]] \
+    || fail "evidence changed during final assessment"
+exit "$checker_status"

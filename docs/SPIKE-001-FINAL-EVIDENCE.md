@@ -175,7 +175,10 @@ bash scripts/finalize-spike-001-evidence.sh .. RECORDING_SECONDS_AFTER_REVIEW DE
 
 The script requires the exact four run filenames plus signed-build evidence,
 constructs the complete scenario/review matrix without globs, suppresses local
-compiler paths, and preserves the checker's GO/ADJUST/STOP exit status. The
+compiler paths, records a private SHA-256 integrity snapshot before and after
+the assessment, and preserves the checker's GO/ADJUST/STOP exit status. Any
+evidence mutation during the final assessment fails closed without printing
+paths or hashes. The
 four confirmation flags are explicit operator attestations; omit any one and
 the checker will not run. The expanded command below documents the equivalent
 checker invocation.
