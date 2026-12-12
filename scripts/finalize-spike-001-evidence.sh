@@ -97,4 +97,8 @@ final_evidence_digest="$(evidence_digest)" \
     || fail "evidence integrity recheck failed"
 [[ "$initial_evidence_digest" == "$final_evidence_digest" ]] \
     || fail "evidence changed during final assessment"
+for evidence_file in "$signed_build_evidence" "${evidence_files[@]}"; do
+    [[ -s "$evidence_file" && ! -L "$evidence_file" ]] \
+        || fail "evidence file type changed during final assessment"
+done
 exit "$checker_status"

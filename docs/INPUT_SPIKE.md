@@ -78,7 +78,8 @@ Its printed finalizer command contains invalid duration and decision
 placeholders so an operator must explicitly enter the measured whole seconds
 and choose `go`, `adjust`, or `stop` after review.
 The finalizer also compares private SHA-256 snapshots before and after
-assessment so evidence cannot change unnoticed while the gate is running.
+assessment and rechecks regular-file types so evidence cannot change or become
+a symbolic link unnoticed while the gate is running.
 Only one canonical slot may run at a time. An atomic process lock rejects a
 second invocation before it installs another capture monitor, and normal exit,
 failure, or Control-C releases the lock.

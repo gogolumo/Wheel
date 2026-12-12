@@ -41,6 +41,12 @@ printf '%s\n' "$@" >"$WHEEL_FINALIZER_TEST_LOG"
 if [[ -n "${WHEEL_FINALIZER_TEST_MUTATE_EVIDENCE:-}" ]]; then
     printf '%s\n' '{"changed":true}' >>"$WHEEL_FINALIZER_TEST_MUTATE_EVIDENCE"
 fi
+if [[ -n "${WHEEL_FINALIZER_TEST_REPLACE_WITH_SYMLINK:-}" ]]; then
+    target="$WHEEL_FINALIZER_TEST_REPLACE_WITH_SYMLINK"
+    replacement="$WHEEL_FINALIZER_TEST_SYMLINK_SOURCE"
+    rm -f -- "$target"
+    ln -s "$replacement" "$target"
+fi
 exit "${WHEEL_FINALIZER_TEST_EXIT:-0}"
 EOF
 chmod +x "$fake_bin/swift" "$fake_bin/wheel-evidence-check"
@@ -102,6 +108,24 @@ if mutation_output="$(
 fi
 [[ "$mutation_output" == *"evidence changed during final assessment"* ]] \
     || fail "evidence mutation emitted an unexpected diagnostic"
+printf '%s\n' '{}' >"$evidence_dir/caps-lock-built-in.json"
+
+symlink_source="$test_root/same-content.json"
+printf '%s\n' '{}' >"$symlink_source"
+symlink_output=""
+if symlink_output="$(
+    PATH="$fake_bin:$PATH" \
+        WHEEL_FINALIZER_TEST_BIN="$fake_bin" \
+        WHEEL_FINALIZER_TEST_LOG="$invocation_log" \
+        WHEEL_FINALIZER_TEST_REPLACE_WITH_SYMLINK="$evidence_dir/caps-lock-built-in.json" \
+        WHEEL_FINALIZER_TEST_SYMLINK_SOURCE="$symlink_source" \
+        bash "$script" "$evidence_dir" 120 go "${confirmations[@]}" 2>&1
+)"; then
+    fail "same-content symlink replacement was accepted"
+fi
+[[ "$symlink_output" == *"evidence file type changed during final assessment"* ]] \
+    || fail "symlink replacement emitted an unexpected diagnostic"
+rm -f -- "$evidence_dir/caps-lock-built-in.json"
 printf '%s\n' '{}' >"$evidence_dir/caps-lock-built-in.json"
 
 if PATH="$fake_bin:$PATH" bash "$script" "$evidence_dir" 120 maybe \
