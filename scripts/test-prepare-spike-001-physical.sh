@@ -17,6 +17,14 @@ required_handoff=(
     'bash scripts/run-spike-001-slot.sh caps-lock-external'
     'bash scripts/run-spike-001-slot.sh right-option-built-in'
     'bash scripts/run-spike-001-slot.sh right-option-external'
+    'Replace RECORDING_SECONDS_AFTER_REVIEW with the measured whole seconds.'
+    'Replace DECISION_AFTER_REVIEW with exactly go, adjust, or stop.'
+    'Both placeholders are deliberately rejected until you attest the results.'
+    'bash scripts/finalize-spike-001-evidence.sh .. RECORDING_SECONDS_AFTER_REVIEW DECISION_AFTER_REVIEW'
+    '--confirm-100-attempts-per-run'
+    '--confirm-all-scenarios'
+    '--confirm-all-reviews'
+    '--confirm-clean-account'
 )
 for text in "${required_handoff[@]}"; do
     grep -Fq -- "$text" "$script" \
@@ -40,6 +48,11 @@ cat >"$success_repo/scripts/build-app.sh" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 printf '%s\n' "build" >>"$WHEEL_PREP_TEST_LOG"
+if [[ "${WHEEL_PREP_TEST_BUILD_FAILURE:-0}" == 1 ]]; then
+    printf '%s\n' "private path: $PWD/private-account" \
+        "identity: ${WHEEL_CODESIGN_IDENTITY:-}" >&2
+    exit 1
+fi
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 mkdir -p "$repo_root/dist/Wheel.app"
 EOF
@@ -49,6 +62,10 @@ cat >"$success_repo/scripts/verify-spike-signed-build.sh" <<'EOF'
 set -euo pipefail
 [[ $# -eq 3 && "$2" == "--summary-json" ]]
 printf '%s\n' "verify" >>"$WHEEL_PREP_TEST_LOG"
+if [[ "${WHEEL_PREP_TEST_VERIFY_FAILURE:-0}" == 1 ]]; then
+    printf '%s\n' "private path: $PWD/private-account" >&2
+    exit 1
+fi
 printf '%s\n' '{}' >"$3"
 EOF
 chmod +x "$success_repo/scripts/"*.sh
@@ -68,7 +85,16 @@ Next: run the four canonical physical slots:
   bash scripts/run-spike-001-slot.sh caps-lock-built-in
   bash scripts/run-spike-001-slot.sh caps-lock-external
   bash scripts/run-spike-001-slot.sh right-option-built-in
-  bash scripts/run-spike-001-slot.sh right-option-external'
+  bash scripts/run-spike-001-slot.sh right-option-external
+After completing and reviewing every slot, finalize with the actual decision:
+  Replace RECORDING_SECONDS_AFTER_REVIEW with the measured whole seconds.
+  Replace DECISION_AFTER_REVIEW with exactly go, adjust, or stop.
+  Both placeholders are deliberately rejected until you attest the results.
+  bash scripts/finalize-spike-001-evidence.sh .. RECORDING_SECONDS_AFTER_REVIEW DECISION_AFTER_REVIEW \
+    --confirm-100-attempts-per-run \
+    --confirm-all-scenarios \
+    --confirm-all-reviews \
+    --confirm-clean-account'
 success_output="$(
     cd /
     WHEEL_CODESIGN_IDENTITY="private identity" \
@@ -77,6 +103,10 @@ success_output="$(
 )" || fail "valid published preparation failed"
 [[ "$success_output" == "$expected_success_output" ]] \
     || fail "successful preparation emitted an unexpected handoff"
+[[ "$success_output" != *"finalize-spike-001-evidence.sh .. 120 go"* ]] \
+    || fail "successful preparation preselected a GO decision"
+[[ "$success_output" != *"finalize-spike-001-evidence.sh .. 120 "* ]] \
+    || fail "successful preparation preselected a recording duration"
 [[ -f "$success_summary" && "$(<"$success_log")" == $'build\nverify' ]] \
     || fail "successful preparation skipped or reordered a required step"
 [[ "$success_output" != *"$test_root"* && "$success_output" != *"private identity"* ]] \
@@ -96,23 +126,36 @@ assert_failure() {
 }
 
 assert_failure \
-    "summary destination must be outside the source checkout" \
+    "custom evidence destinations are unsupported" \
     env WHEEL_CODESIGN_IDENTITY="private identity" \
     bash "$script" "$repo_root/private-evidence.json"
 
+rm -f "$success_summary"
 assert_failure \
     "WHEEL_CODESIGN_IDENTITY is required" \
     env -u WHEEL_CODESIGN_IDENTITY \
-    bash "$script" "$test_root/evidence.json"
+    bash "$success_repo/scripts/prepare-spike-001-physical.sh"
 
-touch "$test_root/existing.json"
+touch "$success_summary"
 assert_failure \
     "summary destination must not already exist" \
     env WHEEL_CODESIGN_IDENTITY="private identity" \
-    bash "$script" "$test_root/existing.json"
+    bash "$success_repo/scripts/prepare-spike-001-physical.sh"
 
+rm -f "$success_summary"
 assert_failure \
-    "expected an optional summary destination" \
-    bash "$script" one two
+    "signed application build failed" \
+    env WHEEL_CODESIGN_IDENTITY="private identity" \
+    WHEEL_PREP_TEST_LOG="$success_log" \
+    WHEEL_PREP_TEST_BUILD_FAILURE=1 \
+    bash "$success_repo/scripts/prepare-spike-001-physical.sh"
+
+rm -f "$success_summary"
+assert_failure \
+    "signed application verification failed" \
+    env WHEEL_CODESIGN_IDENTITY="private identity" \
+    WHEEL_PREP_TEST_LOG="$success_log" \
+    WHEEL_PREP_TEST_VERIFY_FAILURE=1 \
+    bash "$success_repo/scripts/prepare-spike-001-physical.sh"
 
 echo "SPIKE-001 physical preparation tests PASS"

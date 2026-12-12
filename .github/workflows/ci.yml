@@ -34,6 +34,8 @@ jobs:
           bash -n scripts/prepare-spike-001-physical.sh
           bash -n scripts/test-prepare-spike-001-physical.sh
           bash -n scripts/test-spike-001-runbook.sh
+          bash -n scripts/finalize-spike-001-evidence.sh
+          bash -n scripts/test-finalize-spike-001-evidence.sh
           bash -n scripts/run-spike-001-slot.sh
           bash -n scripts/test-run-spike-001-slot.sh
           bash scripts/test-app-process.sh
@@ -41,6 +43,7 @@ jobs:
           bash scripts/test-spike-signed-build.sh
           bash scripts/test-prepare-spike-001-physical.sh
           bash scripts/test-spike-001-runbook.sh
+          bash scripts/test-finalize-spike-001-evidence.sh
           bash scripts/test-run-spike-001-slot.sh
           bash scripts/check-module-boundaries.sh
 
@@ -79,6 +82,8 @@ jobs:
           bash -n scripts/prepare-spike-001-physical.sh
           bash -n scripts/test-prepare-spike-001-physical.sh
           bash -n scripts/test-spike-001-runbook.sh
+          bash -n scripts/finalize-spike-001-evidence.sh
+          bash -n scripts/test-finalize-spike-001-evidence.sh
           bash -n scripts/run-spike-001-slot.sh
           bash -n scripts/test-run-spike-001-slot.sh
           bash -n scripts/test-evidence-check-cli.sh
@@ -87,6 +92,7 @@ jobs:
           bash scripts/test-spike-signed-build.sh
           bash scripts/test-prepare-spike-001-physical.sh
           bash scripts/test-spike-001-runbook.sh
+          bash scripts/test-finalize-spike-001-evidence.sh
           bash scripts/test-run-spike-001-slot.sh
 
       - name: Build package (including macOS input spike)

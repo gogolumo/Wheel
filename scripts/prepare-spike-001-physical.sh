@@ -11,11 +11,9 @@ fail() {
     exit 1
 }
 
-if [[ $# -gt 1 ]]; then
-    fail "expected an optional summary destination"
-fi
+[[ $# -eq 0 ]] || fail "custom evidence destinations are unsupported"
 
-summary_json="${1:-$repo_root/../spike-001-signed-build.json}"
+summary_json="$repo_root/../spike-001-signed-build.json"
 summary_dir="$(dirname "$summary_json")"
 summary_name="$(basename "$summary_json")"
 [[ -n "$summary_name" && "$summary_name" != "." && "$summary_name" != ".." ]] \
@@ -49,10 +47,15 @@ worktree_status="$(git -C "$repo_root" status --porcelain --untracked-files=all 
 [[ -z "$worktree_status" ]] \
     || fail "source worktree must be clean before physical preparation"
 
-bash "$repo_root/scripts/build-app.sh"
+# Physical handoff output is commonly attached to review evidence. Keep build
+# diagnostics, local paths, and the supplied Keychain identity behind this
+# privacy boundary and expose only allowlisted preparation failures.
+bash "$repo_root/scripts/build-app.sh" >/dev/null 2>&1 \
+    || fail "signed application build failed"
 bash "$repo_root/scripts/verify-spike-signed-build.sh" \
     "$repo_root/dist/Wheel.app" \
-    --summary-json "$summary_json"
+    --summary-json "$summary_json" >/dev/null 2>&1 \
+    || fail "signed application verification failed"
 
 echo "SPIKE-001 physical preparation PASS"
 echo "Next: run the four canonical physical slots:"
@@ -60,3 +63,12 @@ echo "  bash scripts/run-spike-001-slot.sh caps-lock-built-in"
 echo "  bash scripts/run-spike-001-slot.sh caps-lock-external"
 echo "  bash scripts/run-spike-001-slot.sh right-option-built-in"
 echo "  bash scripts/run-spike-001-slot.sh right-option-external"
+echo "After completing and reviewing every slot, finalize with the actual decision:"
+echo "  Replace RECORDING_SECONDS_AFTER_REVIEW with the measured whole seconds."
+echo "  Replace DECISION_AFTER_REVIEW with exactly go, adjust, or stop."
+echo "  Both placeholders are deliberately rejected until you attest the results."
+echo "  bash scripts/finalize-spike-001-evidence.sh .. RECORDING_SECONDS_AFTER_REVIEW DECISION_AFTER_REVIEW \\"
+echo "    --confirm-100-attempts-per-run \\"
+echo "    --confirm-all-scenarios \\"
+echo "    --confirm-all-reviews \\"
+echo "    --confirm-clean-account"
